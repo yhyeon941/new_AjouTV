@@ -4,7 +4,6 @@ module top (
     input  wire       rx,
     output wire       tx,
     output wire [3:0] led,
-    output wire       buzzer,
 
 
 // 7-Segment display
@@ -178,13 +177,6 @@ output wire       dp
         .label(label),
         .cause_index(cause_index),
         .led(led)
-    );
-
-    buzzer_driver u_buzzer_driver (
-        .clk(clk),
-        .rst_n(rst_n),
-        .label(label),
-        .buzzer(buzzer)
     );
 
     uart_tx u_uart_tx (

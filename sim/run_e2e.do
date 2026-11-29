@@ -106,7 +106,6 @@ set SRC [list \
     [file join $REPO "rtl/classifier/argmax.sv"] \
     [file join $REPO "rtl/classifier/cause_identifier.sv"] \
     [file join $REPO "rtl/output_interface/led_controller.sv"] \
-    [file join $REPO "rtl/output_interface/buzzer_driver.sv"] \
     [file join $REPO "rtl/output_interface/uart_tx.sv"] \
     [file join $REPO "rtl/control_fsm/main_sequencer.sv"] \
     [file join $REPO "rtl/top.sv"] \

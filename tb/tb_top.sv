@@ -10,7 +10,6 @@ module tb_top;
     reg        rx;
     wire       tx;
     wire [3:0] led;
-    wire       buzzer;
 
     top uut (
         .clk(clk),
@@ -18,7 +17,6 @@ module tb_top;
         .rx(rx),
         .tx(tx),
         .led(led),
-        .buzzer(buzzer)
     );
 
     initial clk = 0;
@@ -107,7 +105,6 @@ module tb_top;
         $display("col_sum[2]: 0x%02X%02X", rx_buf[5], rx_buf[6]);
         $display("col_sum[3]: 0x%02X%02X", rx_buf[7], rx_buf[8]);
         $display("LED       : 4'b%04b", led);
-        $display("Buzzer    : %0b", buzzer);
 
         #(CLK_PERIOD * 100);
 
@@ -170,7 +167,6 @@ module tb_top;
         $display("col_sum[2]: 0x%02X%02X", rx_buf[5], rx_buf[6]);
         $display("col_sum[3]: 0x%02X%02X", rx_buf[7], rx_buf[8]);
         $display("LED       : 4'b%04b", led);
-        $display("Buzzer    : %0b", buzzer);
 
         #(CLK_PERIOD * 100);
         $display("");

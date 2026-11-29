@@ -22,7 +22,6 @@ module tb_top_e2e;
 
     wire tx;
     wire [3:0] led;
-    wire buzzer;
 
     top uut (
         .clk(clk),
@@ -30,7 +29,6 @@ module tb_top_e2e;
         .rx(rx),
         .tx(tx),
         .led(led),
-        .buzzer(buzzer)
     );
 
     initial clk = 0;
