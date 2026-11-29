@@ -1,0 +1,4 @@
+work/
+*.wlf
+modelsim.ini
+*.do
