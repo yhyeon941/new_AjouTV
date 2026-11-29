@@ -31,7 +31,6 @@ set SRC [list \
   $REPO/rtl/classifier/argmax.sv \
   $REPO/rtl/classifier/cause_identifier.sv \
   $REPO/rtl/output_interface/led_controller.sv \
-  $REPO/rtl/output_interface/buzzer_driver.sv \
   $REPO/rtl/output_interface/uart_tx.sv \
   $REPO/rtl/control_fsm/main_sequencer.sv \
   $REPO/rtl/top.sv ]

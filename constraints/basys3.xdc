@@ -55,15 +55,6 @@ set_property IOSTANDARD LVCMOS33 [get_ports {led[2]}]
 set_property PACKAGE_PIN V19 [get_ports {led[3]}]
 set_property IOSTANDARD LVCMOS33 [get_ports {led[3]}]
 
-
-# 5. Buzzer
-# Basys3에는 onboard buzzer가 없음.
-# 아래 설정은 외부 buzzer 구동 신호를 Pmod JA1으로 출력하는 경우.
-#
-# JA1 = FPGA J1
-set_property PACKAGE_PIN J1 [get_ports buzzer]
-set_property IOSTANDARD LVCMOS33 [get_ports buzzer]
-
 ###############################################################################
 # 6. FPGA Configuration Voltage
 ###############################################################################
