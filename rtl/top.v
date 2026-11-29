@@ -62,7 +62,7 @@ module top (
     wire [2:0] fsm_state;
 
     // 7-Segment display: Always show "AJOU"
-    seven_seg u_seven_seg (
+    seven_seg_controller u_seven_seg (
         .clk(clk),
         .seg(seg),
         .an(an),
