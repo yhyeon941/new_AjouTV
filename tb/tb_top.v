@@ -11,12 +11,20 @@ module tb_top;
     wire       tx;
     wire [3:0] led;
 
+    // 7-Segment 출력
+    wire [6:0] seg;
+    wire [3:0] an;
+    wire       dp;
+
     top uut (
         .clk(clk),
         .rst_n(rst_n),
         .rx(rx),
         .tx(tx),
-        .led(led)
+        .led(led),
+        .seg(seg),
+        .an(an),
+        .dp(dp)
     );
 
     initial clk = 0;
@@ -43,7 +51,7 @@ module tb_top;
     task uart_receive(output [7:0] data);
         integer i;
         begin
-            @(negedge tx);       // Start bit 감지
+            @(negedge tx);
             #(BIT_PERIOD / 2);   // Start bit 중앙
 
             for (i = 0; i < 8; i = i + 1) begin
@@ -55,17 +63,13 @@ module tb_top;
         end
     endtask
 
-    // 센서 데이터 16바이트 (4센서 × 4타임스텝)
     reg [7:0] sensor_data [0:15];
-
-    // FPGA의 TX 응답 9바이트
     reg [7:0] rx_buf [0:8];
-
     integer i;
 
     initial begin
         rst_n = 0;
-        rx    = 1'b1;            // UART idle = HIGH
+        rx    = 1'b1;
         #(CLK_PERIOD * 20);
         rst_n = 1;
         #(CLK_PERIOD * 20);
@@ -79,7 +83,6 @@ module tb_top;
         $display("[%0t] Starting UART TX and RX concurrently...", $time);
 
         fork
-            // PC -> FPGA: 16바이트 송신
             begin
                 for (i = 0; i < 16; i = i + 1) begin
                     uart_send(sensor_data[i]);
@@ -89,7 +92,6 @@ module tb_top;
                 $display("[%0t] All 16 bytes sent", $time);
             end
 
-            // FPGA -> PC: 9바이트 수신
             begin : receive_test1
                 integer j;
 
@@ -103,7 +105,6 @@ module tb_top;
 
         $display("[%0t] All UART communication finished.", $time);
 
-        // rx_buf[0]의 bit 0은 label, bit [2:1]은 cause_index
         $display("===== Results =====");
         $display("Label       : %0d (%s)",
                  rx_buf[0][0], rx_buf[0][0] ? "ABNORMAL" : "NORMAL");
@@ -113,10 +114,9 @@ module tb_top;
         $display("col_sum[2]: 0x%02X%02X", rx_buf[5], rx_buf[6]);
         $display("col_sum[3]: 0x%02X%02X", rx_buf[7], rx_buf[8]);
         $display("LED       : 4'b%04b", led);
+        $display("7-Segment : seg=%07b an=%04b dp=%b", seg, an, dp);
 
         #(CLK_PERIOD * 100);
-
-        // Test 1의 UART 송신 완료 대기
         @(posedge uut.tx_done);
 
         // Test 2를 독립적으로 검증하기 위해 초기화
@@ -142,7 +142,6 @@ module tb_top;
         $display("[%0t] Starting UART TX and RX concurrently...", $time);
 
         fork
-            // PC -> FPGA: 16바이트 송신
             begin
                 for (i = 0; i < 16; i = i + 1) begin
                     uart_send(sensor_data[i]);
@@ -152,7 +151,6 @@ module tb_top;
                 $display("[%0t] All 16 bytes sent", $time);
             end
 
-            // FPGA -> PC: 9바이트 수신
             begin : receive_test2
                 integer j;
 
@@ -175,6 +173,7 @@ module tb_top;
         $display("col_sum[2]: 0x%02X%02X", rx_buf[5], rx_buf[6]);
         $display("col_sum[3]: 0x%02X%02X", rx_buf[7], rx_buf[8]);
         $display("LED       : 4'b%04b", led);
+        $display("7-Segment : seg=%07b an=%04b dp=%b", seg, an, dp);
 
         #(CLK_PERIOD * 100);
         $display("");
@@ -192,8 +191,21 @@ module tb_top;
         endcase
     end
 
-    // window_ready 모니터
     always @(posedge uut.u_sliding_window.window_ready)
         $display("[%0t] window_ready!", $time);
 
 endmodule
+
+// 실제 seven_seg RTL이 없는 상태에서 UART 통합 테스트만 실행할 때 사용
+`ifdef TB_SEVEN_SEG_STUB
+module seven_seg (
+    input  wire       clk,
+    output wire [6:0] seg,
+    output wire [3:0] an,
+    output wire       dp
+);
+    assign seg = 7'bxxxxxxx;
+    assign an  = 4'bxxxx;
+    assign dp  = 1'bx;
+endmodule
+`endif
