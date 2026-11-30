@@ -9,7 +9,7 @@ if {$_s eq ""} {
 }
 
 set REPO [file normalize [file join $SIM_DIR ..]]
-set KIT  [file join $REPO python kit_fixed]
+set KIT  $SIM_DIR
 
 # RTL과 테스트벤치 소스
 set SRC [list \
