@@ -1,0 +1,12 @@
+{
+  "structure": "cg_dk2",
+  "data": "dataset_t",
+  "seed": 2,
+  "cause_weight": 0.3,
+  "val_auc": 0.9246172225215077,
+  "val_head_acc": 0.864,
+  "test_auc_report_only": 0.9157934108814303,
+  "gamma": 0.09021610766649246,
+  "d_k": 2,
+  "tied": false
+}

@@ -11,8 +11,6 @@ module top (
     output wire       dp
 );
 
-    // 내부 신호 선언
-
     // sensor_interface
     wire [7:0]  uart_data_out;
     wire        uart_data_valid;
@@ -23,33 +21,30 @@ module top (
     wire [255:0] window;
     wire         window_ready;
 
-    // qkv_transform
-    wire [255:0] q;
-    wire [255:0] k;
+    // qkv_transform (Taylor Attention)
+    wire [127:0] q;
+    wire [127:0] k;
     wire [255:0] v;
     wire         qkv_done;
 
-    // score_compute
-    wire signed [255:0] score;
-    wire                score_done;
-
-    // softmax_lut
+    // score_compute (Taylor Attention)
     wire signed [255:0] attn_weight;
-    wire signed         softmax_done;
+    wire                score_done;
 
     // attn_output
     wire [255:0] attn_out;
     wire         attn_done;
 
-    // fc_layer
+    // fc_layer (이상 점수 z + 원인 head)
     wire [15:0] score_abnormal;
+    wire [63:0] cause_logit;
     wire        classify_done;
 
     // argmax
     wire label;
 
-    // cause_identifier
-    wire [71:0] col_sum;
+    wire [71:0] col_sum = {2'b00, cause_logit[63:48], 2'b00, cause_logit[47:32],
+                           2'b00, cause_logit[31:16], 2'b00, cause_logit[15:0]};
     wire [1:0]  cause_index;
 
     // uart_tx
@@ -115,23 +110,14 @@ module top (
         .start(qkv_done),
         .q(q),
         .k(k),
-        .score(score),
-        .done(score_done)
-    );
-
-    softmax_lut u_softmax_lut (
-        .clk(clk),
-        .rst_n(rst_n),
-        .start(score_done),
-        .score(score),
         .attn_weight(attn_weight),
-        .done(softmax_done)
+        .done(score_done)
     );
 
     attn_output u_attn_output (
         .clk(clk),
         .rst_n(rst_n),
-        .start(softmax_done),
+        .start(score_done),
         .attn_weight(attn_weight),
         .v(v),
         .attn_out(attn_out),
@@ -144,22 +130,16 @@ module top (
         .rst_n(rst_n),
         .start(classify_start),
         .attn_out(attn_out),
-        .x(window),  // 잔차 연결: qkv_transform에 전달한 것과 같은 window
+        .x(window),
         .score_abnormal(score_abnormal),
+        .cause_index(cause_index),
+        .cause_logit(cause_logit),
         .done(classify_done)
     );
 
     argmax u_argmax (
         .score_abnormal(score_abnormal),
         .label(label)
-    );
-
-    cause_identifier u_cause_identifier (
-        .clk(clk),
-        .rst_n(rst_n),
-        .attn_weight(attn_weight),
-        .col_sum(col_sum),
-        .cause_index(cause_index)
     );
 
     // output_interface

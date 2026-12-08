@@ -10,7 +10,6 @@ module attn_output (
     output reg                 done
 );
     
-    // FSM: 각 출력 원소를 3클럭에 걸쳐 계산, 4x4 전체 처리 48클럭
     localparam [2:0] IDLE     = 3'd0,
                      MUL      = 3'd1,
                      PAIR_SUM = 3'd2,
@@ -21,23 +20,21 @@ module attn_output (
     reg [1:0] row_idx;
     reg [1:0] col_idx;
 
-    // 16x16 signed multiplication을 위한 레지스터(32bit)
     reg signed [31:0] mul0_reg;
     reg signed [31:0] mul1_reg;
     reg signed [31:0] mul2_reg;
     reg signed [31:0] mul3_reg;
 
-    // 2개의 곱셈 결과 합산을 위한 레지스터(33bit)
     reg signed [32:0] sum01_reg;
     reg signed [32:0] sum23_reg;
 
-    // 4개 곱셈 결과의 최종 합산을 위한 레지스터(34bit)
     wire signed [33:0] mac_val;
     assign mac_val =
         $signed({sum01_reg[32], sum01_reg}) +
         $signed({sum23_reg[32], sum23_reg});
 
-    // 각 행렬의 원소는 [row][col] = [(4 * row + col) * 16 +: 16]로 접근
+    wire signed [33:0] mac_val_r = mac_val + 34'sd128;
+
     always @(posedge clk) begin
         if (rst_n) begin
             case (state)
@@ -70,7 +67,6 @@ module attn_output (
                 end
 
                 default: begin
-                    // 중간 결과 유지
                 end
             endcase
         end
@@ -112,8 +108,7 @@ module attn_output (
                 end
 
                 WRITE: begin
-                    // 기존 Golden Model의 비트 슬라이싱 유지
-                    attn_out[(4 * row_idx + col_idx) * 16 +: 16] <= mac_val[23:8];
+                    attn_out[(4 * row_idx + col_idx) * 16 +: 16] <= mac_val_r[23:8];
 
                     if (col_idx == 2'd3) begin
                         col_idx <= 2'd0;
