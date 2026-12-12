@@ -1,0 +1,12 @@
+{
+  "structure": "centered_gate",
+  "data": "dataset_t",
+  "seed": 2,
+  "cause_weight": 0.3,
+  "val_auc": 0.9250154072187668,
+  "val_head_acc": 0.8612571428571428,
+  "test_auc_report_only": 0.9158148168728855,
+  "gamma": -0.07243738323450089,
+  "d_k": 4,
+  "tied": false
+}

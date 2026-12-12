@@ -1,4 +1,10 @@
 work/
 *.wlf
 modelsim.ini
-*.do
+
+*.pyc
+*.log
+*.pt
+*.png
+*.svg
+

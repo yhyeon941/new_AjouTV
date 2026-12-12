@@ -1,20 +1,18 @@
 `timescale 1ns / 1ps
 
-// Taylor Attention 코어 데이터패스를 taylor_golden.py 키트와 비트 단위로 비교한다.
-// 키트(.mem 전부)는 ../mem/ 에서 읽는다 (sim/run_taylor.do 가 python/kit_taylor 의 파일을 그 폴더로 복사).
 module tb_core_taylor;
 
     localparam MAXW = 1024;
+    localparam NQK  = 16;
 
     reg clk = 0;
     reg rst_n = 0;
     always #5 clk = ~clk;
 
-    // 골든 벡터
     reg [15:0] nmem    [0:0];
     reg [15:0] vx      [0:MAXW*16-1];
-    reg [15:0] e_q     [0:MAXW*8-1];
-    reg [15:0] e_k     [0:MAXW*8-1];
+    reg [15:0] e_q     [0:MAXW*NQK-1];
+    reg [15:0] e_k     [0:MAXW*NQK-1];
     reg [15:0] e_v     [0:MAXW*16-1];
     reg [15:0] e_aw    [0:MAXW*16-1];
     reg [15:0] e_ao    [0:MAXW*16-1];
@@ -25,10 +23,9 @@ module tb_core_taylor;
 
     integer n;
 
-    // DUT 신호
     reg         [255:0] x;
-    wire        [127:0] q;
-    wire        [127:0] k;
+    wire        [NQK*16-1:0] q;
+    wire        [NQK*16-1:0] k;
     wire        [255:0] v;
     wire signed [255:0] attn_weight;
     wire        [255:0] attn_out;
@@ -79,7 +76,6 @@ module tb_core_taylor;
         .label(label)
     );
 
-    // 비교 변수
     integer bad [0:8];
     integer shown [0:8];
     reg [15:0] got [0:15];
@@ -93,7 +89,6 @@ module tb_core_taylor;
     realtime classify_end_ns;
     real avg_latency_cycles;
 
-    // 한 단계의 출력(cnt 개)을 골든과 비교
     task automatic compare_n(input integer stage, input integer win, input integer cnt);
         integer e, mism;
         reg [15:0] exp_v;
@@ -101,8 +96,8 @@ module tb_core_taylor;
             mism = 0;
             for (e = 0; e < cnt; e = e + 1) begin
                 case (stage)
-                    0:       exp_v = e_q[win*8+e];
-                    1:       exp_v = e_k[win*8+e];
+                    0:       exp_v = e_q[win*NQK+e];
+                    1:       exp_v = e_k[win*NQK+e];
                     2:       exp_v = e_v[win*16+e];
                     3:       exp_v = e_aw[win*16+e];
                     4:       exp_v = e_ao[win*16+e];
@@ -142,8 +137,8 @@ module tb_core_taylor;
         end
 
         $readmemh("../mem/vec_x.mem",     vx,      0, n*16-1);
-        $readmemh("../mem/exp_q.mem",     e_q,     0, n*8-1);
-        $readmemh("../mem/exp_k.mem",     e_k,     0, n*8-1);
+        $readmemh("../mem/exp_q.mem",     e_q,     0, n*NQK-1);
+        $readmemh("../mem/exp_k.mem",     e_k,     0, n*NQK-1);
         $readmemh("../mem/exp_v.mem",     e_v,     0, n*16-1);
         $readmemh("../mem/exp_aw.mem",    e_aw,    0, n*16-1);
         $readmemh("../mem/exp_ao.mem",    e_ao,    0, n*16-1);
@@ -192,11 +187,10 @@ module tb_core_taylor;
             if (latency_cycles > lat_max) lat_max = latency_cycles;
             lat_sum = lat_sum + latency_cycles;
 
-            // classify_done 시점의 단계별 출력 비교
-            for (i = 0; i < 8; i = i + 1) got[i] = q[i*16 +: 16];
-            compare_n(0, w, 8);
-            for (i = 0; i < 8; i = i + 1) got[i] = k[i*16 +: 16];
-            compare_n(1, w, 8);
+            for (i = 0; i < NQK; i = i + 1) got[i] = q[i*16 +: 16];
+            compare_n(0, w, NQK);
+            for (i = 0; i < NQK; i = i + 1) got[i] = k[i*16 +: 16];
+            compare_n(1, w, NQK);
             for (i = 0; i < 16; i = i + 1) got[i] = v[i*16 +: 16];
             compare_n(2, w, 16);
             for (i = 0; i < 16; i = i + 1) got[i] = attn_weight[i*16 +: 16];
@@ -220,7 +214,6 @@ module tb_core_taylor;
             if ({14'd0, cause_index} !== e_cause[w])
                 bad[8] = bad[8] + 1;
 
-            // UART 송신 완료를 모의해 main_sequencer 를 IDLE 로 복귀
             timeout = 0;
             while (!tx_start && timeout < 20) begin
                 @(posedge clk);

@@ -72,6 +72,7 @@ STRUCTS = {
     "cg_dk1":     dict(front="attn", norm="centered_gate", dk=1, label="centered_gate, 키 차원 1 (score = 외적)"),
     "cg_dk2_tied": dict(front="attn", norm="centered_gate", dk=2, tie=True, label="centered_gate, 키 차원 2, Wq=Wk 공유"),
     "cg_dk1_tied": dict(front="attn", norm="centered_gate", dk=1, tie=True, label="centered_gate, 키 차원 1, Wq=Wk 공유"),
+    "sm_dk2":     dict(front="attn", norm="softmax", dk=2, label="softmax, 키 차원 2 (Taylor 와 같은 d_k 로 비교하기 위한 대조군)"),
     "softmax_L2": dict(front="attn2", norm="softmax",  label="softmax attention 2층 (비교용, HW 후보 아님)"),
     "relu_div":   dict(front="attn", norm="relu_div",  label="ReLU 후 정확한 나눗셈 정규화 (비교용 상한)"),
     "pair_dot":   dict(front="pair_dot",               label="센서쌍 내적, 정상 관계 이탈 (G-mu)^2"),
@@ -84,6 +85,11 @@ ROM_BITS_SOFTMAX = 256 * 16 + 1025 * 16     # exp_rom 256x16b + inv_rom 1025x16b
 
 def hw_cost(name):
     """해석적 비용. 곱셈은 16x16 곱 기준 횟수, 합/비교/시프트는 제외. 모든 구조의 머리(제곱+가중치 곱)를 포함한다."""
+    if name == "sm_dk2":
+        dk = 2
+        qk = 16 * dk * 3
+        return dict(mult=qk + 64 + 64 + 32 + 16, rom=ROM_BITS_SOFTMAX, params=4 * dk * 2 + 16 + 17,
+                    note="softmax(exp/역수 ROM) + Q/K 차원 2. 비교용")
     if name.startswith("cg_"):                       # centered_gate 축소형: Q 16dk + K 16dk(공유면 0) + score 16dk + V 64 + AV 64 + 머리 32
         dk = STRUCTS[name].get("dk", 4)
         tie = STRUCTS[name].get("tie", False)
@@ -237,7 +243,10 @@ def predict(model, X, batch=4096, want_stats=False):
         if k in ("a", "a2"):                                   # 어텐션 가중치가 균등(0.25)에서 얼마나 벗어나는지
             stats[k].update(mean=float(v.mean()), std=float(v.std()), p01=float(np.quantile(v, 0.01)),
                             p99=float(np.quantile(v, 0.99)), dev_mean=float(np.abs(v - 0.25).mean()),
-                            near_uniform=float((np.abs(v - 0.25) < 0.02).mean()), neg=float((v < 0).mean()))
+                            near_uniform=float((np.abs(v - 0.25) < 0.02).mean()), neg=float((v < 0).mean()),
+                            delta_p99=float(np.quantile(np.abs(4 * v - 1), 0.99)),      # delta = 4a-1 (a = 1/4 (1+delta), Taylor 의 편차)
+                            delta_max=float(np.abs(4 * v - 1).max()),
+                            frac_beyond_safe=float((np.abs(4 * v - 1) > 0.49).mean()))   # taylor_fidelity.py 의 안전 한계 0.49
     return z, stats
 
 
@@ -351,7 +360,8 @@ def print_report(rows, bench):
             a = r["stages"].get(key)
             if a and "mean" in a:
                 print(f"  [{r['name']}:{key}] 평균 {a['mean']:.3f} 표준편차 {a['std']:.3f} 1~99% [{a['p01']:.3f}, {a['p99']:.3f}] "
-                      f"평균|a-0.25| {a['dev_mean']:.3f} |a-0.25|<0.02 비율 {a['near_uniform']:.1%} 음수 {a['neg']:.1%}")
+                      f"평균|a-0.25| {a['dev_mean']:.3f} |a-0.25|<0.02 비율 {a['near_uniform']:.1%} 음수 {a['neg']:.1%} "
+                      f"| delta=4a-1: 99% {a['delta_p99']:.3f} 최대 {a['delta_max']:.3f} 안전한계(0.49) 초과 {a['frac_beyond_safe']:.1%}")
     print("  Q8.8 은 약 +-128, 곱 32비트(Q16.16), 4개 누적 34비트. 최대 |값| 이 128 에 가까우면 포화/비트 폭 확대 필요.")
     sw = [r for r in rows if r.get("swap_all")]
     if sw:

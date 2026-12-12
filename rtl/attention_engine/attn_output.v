@@ -9,7 +9,7 @@ module attn_output (
     output reg         [255:0] attn_out,
     output reg                 done
 );
-    
+
     localparam [2:0] IDLE     = 3'd0,
                      MUL      = 3'd1,
                      PAIR_SUM = 3'd2,
@@ -72,7 +72,6 @@ module attn_output (
         end
     end
 
-    // FSM 및 출력 제어
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin : reset_outputs
             integer i;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Taylor Attention (d_k 는 가중치 모양에서 읽음, 기본 2) 의 Q8.8 정수 골든 모델 + RTL 테스트 키트 생성기.
+Taylor Attention (d_k 는 가중치 모양에서 읽음: 2 또는 4) 의 Q8.8 정수 골든 모델 + RTL 테스트 키트 생성기.
 q88_golden.py / make_rtl_vectors.py 와 같은 폴더(python)에 둔다. 이 파일은 RTL 이 따라야 할 '명세'이다.
 
 연산 규칙 (모든 값 16비트 signed, 소수부 8비트 = Q8.8. 곱은 16x16 -> 32비트, 누산은 int64 (RTL 은 34~36비트로 충분))
@@ -26,10 +26,15 @@ q88_golden.py / make_rtl_vectors.py 와 같은 폴더(python)에 둔다. 이 파
 테스트벡터 (윈도우마다 행 우선 한 줄씩): vec_n, vec_x(16), exp_q, exp_k, exp_v, exp_s(16), exp_mean(4), exp_aw(16: A), exp_ao(16),
   exp_sq(16), exp_z, exp_label, exp_cl(4), exp_cause
 
+d_k 는 가중치 모양 (wq 의 열 수) 에서 읽는다. d_k=4 모델은 export_taylor_weights.py --only centered_gate,
+d_k=2 모델은 --only cg_dk2 로 만든다. RTL 은 DK 파라미터가 같아야 한다 (tb 는 vsim -GDK=..., top 은 #(.DK(..))).
+score 의 /2 (>>> 1) 는 d_k 와 무관하게 고정이다 (학습 모델도 같음).
+
 사용법 (python 폴더에서)
-  python taylor_golden.py --selftest
+  python taylor_golden.py --selftest                 (d_k=2 와 d_k=4 둘 다 점검)
   python taylor_golden.py --weights final_taylor/model_taylor_fp32.npz --data dataset_t_hard --out kit_taylor --eval-n 20000
   python taylor_golden.py --weights final_taylor/model_taylor_fp32.npz --data dataset_corr --no-kit --eval-n 20000
+  python taylor_golden.py --weights final_taylor_dk4/model_taylor_fp32.npz --data dataset_t_hard --out kit_taylor_dk4 --eval-n 20000   (d_k=4)
   (가중치 파일은 export_taylor_weights.py 가 만든다.)
 주의: --rounding nearest + gamma 흡수 조합은 exp_q88.py 에서 따로 평가하지 않았다 (trunc + 흡수, nearest + 비흡수만 평가).
       이 스크립트의 --eval-n 출력이 FP32 와 얼마나 맞는지 직접 보여 준다. --rounding trunc 로도 비교해 볼 것.
@@ -214,9 +219,9 @@ def evaluate(w, wi, cfg, te, n, seed):
           f"   |A-1/4| 평균 {np.abs(A - (1 << (cfg.a_frac - 2))).mean() / (1 << cfg.a_frac):.5f}")
 
 
-def selftest():
+def selftest(dk=2):
     rs_ = np.random.default_rng(0)
-    dk = 2
+    print(f"##### 자체 점검: d_k = {dk} #####")
     w = dict(wq=rs_.normal(0, 0.4, (4, dk)), wk=rs_.normal(0, 0.4, (4, dk)), wv=rs_.normal(0, 0.8, (4, 4)),
              wfc=rs_.normal(0, 0.2, 16), u=rs_.normal(0, 0.2, (4, 4)), ub=rs_.normal(0, 0.1, 4), b=-0.3, gamma=0.1)
     X = rs_.normal(0, 0.6, (500, 4, 4))
@@ -259,7 +264,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     if args.selftest:
-        selftest()
+        for dk_ in (2, 4):
+            selftest(dk_)
         return
     if not args.weights:
         sys.exit("--weights 가 필요합니다 (또는 --selftest)")

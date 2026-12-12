@@ -25,13 +25,13 @@ module fc_layer (
     reg signed [15:0] u_b      [0:3];
 
     initial begin
-        // ModelSim 경로
+        // ModelSim
         $readmemh("../mem/fc_weights.mem", w_fc);
         $readmemh("../mem/fc_extra.mem",   fc_extra);
         $readmemh("../mem/cause_u.mem",    u_w);
         $readmemh("../mem/cause_b.mem",    u_b);
 
-        // Vivado 경로
+        // Vivado
         // $readmemh("fc_weights.mem", w_fc);
         // $readmemh("fc_extra.mem",   fc_extra);
         // $readmemh("cause_u.mem",    u_w);
@@ -40,7 +40,7 @@ module fc_layer (
 
     reg        [4:0]  idx;
     reg signed [35:0] mac_val;
-    reg signed [33:0] cacc [0:3];      // 센서별 누산기
+    reg signed [33:0] cacc [0:3];
     reg signed [15:0] sq_reg;
 
     wire [15:0] f_sum =

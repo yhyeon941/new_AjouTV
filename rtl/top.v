@@ -5,58 +5,47 @@ module top (
     output wire       tx,
     output wire [3:0] led,
 
-    // 7-Segment display
     output wire [6:0] seg,
     output wire [3:0] an,
     output wire       dp
 );
 
-    // sensor_interface
     wire [7:0]  uart_data_out;
     wire        uart_data_valid;
     wire [15:0] scaled_out;
     wire        scaled_valid;
 
-    // sliding_window
     wire [255:0] window;
     wire         window_ready;
 
-    // qkv_transform (Taylor Attention)
-    wire [127:0] q;
-    wire [127:0] k;
+    wire [255:0] q;
+    wire [255:0] k;
     wire [255:0] v;
     wire         qkv_done;
 
-    // score_compute (Taylor Attention)
     wire signed [255:0] attn_weight;
     wire                score_done;
 
-    // attn_output
     wire [255:0] attn_out;
     wire         attn_done;
 
-    // fc_layer (이상 점수 z + 원인 head)
     wire [15:0] score_abnormal;
     wire [63:0] cause_logit;
     wire        classify_done;
 
-    // argmax
     wire label;
 
     wire [71:0] col_sum = {2'b00, cause_logit[63:48], 2'b00, cause_logit[47:32],
                            2'b00, cause_logit[31:16], 2'b00, cause_logit[15:0]};
     wire [1:0]  cause_index;
 
-    // uart_tx
     wire tx_done;
 
-    // main_sequencer
     wire       attn_start;
     wire       classify_start;
     wire       tx_start;
     wire [2:0] fsm_state;
 
-    // 7-Segment display: Always show "AJOU"
     seven_seg_controller u_seven_seg (
         .clk(clk),
         .seg(seg),
@@ -64,7 +53,6 @@ module top (
         .dp(dp)
     );
 
-    // sensor_interface 
     uart_rx u_uart_rx (
         .clk(clk),
         .rst_n(rst_n),
@@ -82,7 +70,6 @@ module top (
         .scaled_valid(scaled_valid)
     );
 
-    // sliding_window 
     sliding_window u_sliding_window (
         .clk(clk),
         .rst_n(rst_n),
@@ -92,7 +79,6 @@ module top (
         .window_ready(window_ready)
     );
 
-    // attention_engine 
     qkv_transform u_qkv_transform (
         .clk(clk),
         .rst_n(rst_n),
@@ -124,7 +110,6 @@ module top (
         .done(attn_done)
     );
 
-    // classifier
     fc_layer u_fc_layer (
         .clk(clk),
         .rst_n(rst_n),
@@ -142,7 +127,6 @@ module top (
         .label(label)
     );
 
-    // output_interface
     led_controller u_led_controller (
         .label(label),
         .cause_index(cause_index),
@@ -160,7 +144,6 @@ module top (
         .done(tx_done)
     );
 
-    // control_fsm
     main_sequencer u_main_sequencer (
         .clk(clk),
         .rst_n(rst_n),

@@ -9,7 +9,8 @@ exp_q88.py, exp_cause.py, exp_arch_compare.py 와 같은 폴더(python)에 둔�
 사용법
   python export_taylor_weights.py --data dataset_t --out final_taylor
   python export_taylor_weights.py --data dataset_corr --out final_taylor_corr
-  (--only 기본값은 cg_dk2, --cause-weight 기본값은 0.3, --seeds 기본값은 5)
+  python export_taylor_weights.py --data dataset_t --out final_taylor_dk4 --only centered_gate     (d_k=4)
+  (--only 기본값은 cg_dk2 = d_k 2, centered_gate = d_k 4, --cause-weight 기본값은 0.3, --seeds 기본값은 5)
 """
 import json
 import os

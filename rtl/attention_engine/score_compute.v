@@ -4,13 +4,12 @@ module score_compute (
     input  wire                clk,
     input  wire                rst_n,
     input  wire                start,
-    input  wire        [127:0] q,
-    input  wire        [127:0] k,
+    input  wire        [255:0] q,
+    input  wire        [255:0] k,
     output reg  signed [255:0] attn_weight,
     output reg                 done
 );
 
-    // FSM 정의
     localparam [2:0] IDLE     = 3'd0,
                      MUL      = 3'd1,
                      SUM      = 3'd2,
@@ -25,12 +24,18 @@ module score_compute (
 
     reg signed [31:0] mul0_reg;
     reg signed [31:0] mul1_reg;
+    reg signed [31:0] mul2_reg;
+    reg signed [31:0] mul3_reg;
 
-    reg signed [32:0] sum_reg;
+    reg signed [32:0] sum01_reg;
+    reg signed [32:0] sum23_reg;
 
     reg signed [15:0] s_row [0:3];
 
-    wire signed [33:0] s_round = $signed({sum_reg[32], sum_reg}) + 34'sd256;
+    // +256 : round before >>> 9
+    wire signed [33:0] s_round =
+        $signed({sum01_reg[32], sum01_reg}) +
+        $signed({sum23_reg[32], sum23_reg}) + 34'sd256;
 
     wire signed [17:0] s_total =
         $signed({{2{s_row[0][15]}}, s_row[0]}) +
@@ -45,18 +50,30 @@ module score_compute (
             case (state)
                 MUL: begin
                     mul0_reg <=
-                        $signed(q[(row_idx*2+0)*16 +: 16]) *
-                        $signed(k[(col_idx*2+0)*16 +: 16]);
+                        $signed(q[(row_idx*4+0)*16 +: 16]) *
+                        $signed(k[(col_idx*4+0)*16 +: 16]);
 
                     mul1_reg <=
-                        $signed(q[(row_idx*2+1)*16 +: 16]) *
-                        $signed(k[(col_idx*2+1)*16 +: 16]);
+                        $signed(q[(row_idx*4+1)*16 +: 16]) *
+                        $signed(k[(col_idx*4+1)*16 +: 16]);
+
+                    mul2_reg <=
+                        $signed(q[(row_idx*4+2)*16 +: 16]) *
+                        $signed(k[(col_idx*4+2)*16 +: 16]);
+
+                    mul3_reg <=
+                        $signed(q[(row_idx*4+3)*16 +: 16]) *
+                        $signed(k[(col_idx*4+3)*16 +: 16]);
                 end
 
                 SUM: begin
-                    sum_reg <=
+                    sum01_reg <=
                         $signed({mul0_reg[31], mul0_reg}) +
                         $signed({mul1_reg[31], mul1_reg});
+
+                    sum23_reg <=
+                        $signed({mul2_reg[31], mul2_reg}) +
+                        $signed({mul3_reg[31], mul3_reg});
                 end
 
                 default: begin
@@ -118,6 +135,7 @@ module score_compute (
                     integer j;
 
                     for (j = 0; j < 4; j = j + 1) begin
+                        // 16'sh0040 : 0.25
                         attn_weight[(row_idx*4+j)*16 +: 16] <=
                             16'sh0040 + (s_row[j] - s_mean);
                     end

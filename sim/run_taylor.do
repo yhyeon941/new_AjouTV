@@ -1,14 +1,7 @@
-# ModelSim: Taylor Attention 코어 비트 단위 검증 (python/kit_taylor 의 키트와 비교)
-#
-# 사용법:  cd <new_AjouTV>/sim   후   do run_taylor.do
-#  - RTL 은 "../mem/<이름>.mem" 만 읽으므로, 작업 폴더를 sim/taylor_run 으로 옮기고 sim/mem 에 키트 .mem 을 복사해 쓴다.
-#    (저장소 mem/ 의 기존 softmax 용 파일은 건드리지 않는다.  sim/mem, sim/taylor_run 은 .gitignore 에 넣을 것)
-#  - 키트가 없으면 python 폴더에서 run_taylor_kit.ps1 (또는 taylor_golden.py) 을 먼저 실행한다.
-
 set _s [info script]
 if {$_s eq ""} { set SIM_DIR [pwd] } else { set SIM_DIR [file dirname [file normalize $_s]] }
 set REPO [file normalize "$SIM_DIR/.."]
-set KIT  "$REPO/python/kit_taylor"
+set KIT  "$REPO/python/kit_taylor_dk4"
 set MEMD "$SIM_DIR/mem"
 set RUN  "$SIM_DIR/taylor_run"
 
@@ -18,7 +11,6 @@ catch {quit -sim}
 file mkdir $MEMD
 file mkdir $RUN
 foreach f [glob -nocomplain -directory $KIT *.mem] { file copy -force $f $MEMD }
-echo "(MEM) kit .mem files copied to $MEMD"
 
 cd $RUN
 if {[file exists work]} { vdel -lib work -all }
@@ -43,4 +35,3 @@ run -all
 quit -sim
 
 cd $SIM_DIR
-echo "=== done: check '[RESULT] ALL PASS' in the transcript ==="
